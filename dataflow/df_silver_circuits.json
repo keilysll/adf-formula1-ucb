@@ -1,0 +1,107 @@
+{
+	"name": "df_silver_circuits",
+	"properties": {
+		"folder": {
+			"name": "SILVER"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "bronze_circuits_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "silver_circuits_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "select1"
+				},
+				{
+					"name": "derivedColumn2"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          circuitId as string,",
+				"          circuitRef as string,",
+				"          name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          lat as string,",
+				"          lng as string,",
+				"          alt as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(circuitId = toInteger(circuitId),",
+				"          circuitRef = lower(trim(circuitRef)),",
+				"          name = trim(name),",
+				"          lat = toDecimal(lat, 10, 6),",
+				"          lng = toDecimal(lng, 10, 6),",
+				"          alt = iif(isNull(alt) || trim(alt) == '' || upper(trim(alt)) == 'N/A' || trim(alt) == '\\\\N', toInteger(null()), toInteger(round(toDecimal(alt, 8, 2), 0)))) ~> derivedColumn1",
+				"derivedColumn2 select(mapColumn(",
+				"          circuit_id = circuitId,",
+				"          circuit_ref = circuitRef,",
+				"          circuit_name = name,",
+				"          location,",
+				"          country,",
+				"          latitude = lat,",
+				"          longitude = lng,",
+				"          altitude_m = alt",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"derivedColumn1 derive(country = iif(upper(trim(country)) == 'UK', 'UK', iif(upper(trim(country)) == 'UAE', 'UAE', iif(upper(trim(country)) == 'USA' || upper(trim(country)) == 'UNITED STATES', 'United States', initCap(trim(country))))),",
+				"          location = initCap(trim(location))) ~> derivedColumn2",
+				"select1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          circuit_id as integer,",
+				"          circuit_ref as string,",
+				"          circuit_name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          latitude as decimal(9,6),",
+				"          longitude as decimal(9,6),",
+				"          altitude_m as integer",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          circuit_id,",
+				"          circuit_ref,",
+				"          circuit_name,",
+				"          location,",
+				"          country,",
+				"          latitude,",
+				"          longitude,",
+				"          altitude_m",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
