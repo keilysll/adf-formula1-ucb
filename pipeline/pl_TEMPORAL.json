@@ -5,7 +5,14 @@
 			{
 				"name": "Data flow1",
 				"type": "ExecuteDataFlow",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "Script1",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"timeout": "0.12:00:00",
 					"retry": 0,
@@ -179,6 +186,32 @@
 						"computeType": "General"
 					},
 					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "Script1",
+				"type": "Script",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "sqldb_formula1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "NonQuery",
+							"text": "DELETE FROM gold.fact_pit_stops;\nDELETE FROM gold.fact_race_results;\nDELETE FROM gold.dim_status;\nDELETE FROM gold.dim_circuit;\nDELETE FROM gold.dim_constructor;\nDELETE FROM gold.dim_driver;\nDELETE FROM gold.dim_race;\nDELETE FROM gold.dim_date;\n\nDBCC CHECKIDENT ('gold.fact_pit_stops', RESEED, 0);\nDBCC CHECKIDENT ('gold.fact_race_results', RESEED, 0);\nDBCC CHECKIDENT ('gold.dim_status', RESEED, 0);\nDBCC CHECKIDENT ('gold.dim_circuit', RESEED, 0);\nDBCC CHECKIDENT ('gold.dim_constructor', RESEED, 0);\nDBCC CHECKIDENT ('gold.dim_driver', RESEED, 0);\nDBCC CHECKIDENT ('gold.dim_race', RESEED, 0);"
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
 				}
 			}
 		],
