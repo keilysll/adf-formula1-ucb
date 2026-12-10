@@ -299,11 +299,11 @@
 				"          race_time_ms,",
 				"          fastest_lap_ms,",
 				"          fastest_lap_speed_kph,",
+				"          positions_gained,",
+				"          driver_age_at_race,",
 				"          is_win,",
 				"          is_podium,",
-				"          is_dnf,",
-				"          positions_gained,",
-				"          driver_age_at_race",
+				"          is_dnf",
 				"     )) ~> sink1"
 			]
 		}
