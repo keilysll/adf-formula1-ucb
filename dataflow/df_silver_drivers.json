@@ -1,0 +1,122 @@
+{
+	"name": "df_silver_drivers",
+	"properties": {
+		"folder": {
+			"name": "SILVER"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "bronze_drivers_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "silver_drivers_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "derivedColumn2"
+				},
+				{
+					"name": "aggregate1"
+				},
+				{
+					"name": "select1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          driverId as string,",
+				"          driverRef as string,",
+				"          number as string,",
+				"          code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as string,",
+				"          nationality as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(driverId = toInteger(driverId),",
+				"          driverRef = lower(trim(driverRef)),",
+				"          number = iif(isNull(number) || trim(number) == '' || trim(number) == '\\\\N', toInteger(null()), toInteger(trim(number))),",
+				"          code = iif(isNull(code) || trim(code) == '' || trim(code) == '\\\\N', toString(null()), upper(trim(code)))) ~> derivedColumn1",
+				"derivedColumn1 derive(forename = iif(trim(forename) == lower(trim(forename)) || trim(forename) == upper(trim(forename)), initCap(trim(forename)), trim(forename)),",
+				"          surname = iif(trim(surname) == lower(trim(surname)) || trim(surname) == upper(trim(surname)), initCap(trim(surname)), trim(surname)),",
+				"          dob = coalesce(toDate(trim(dob), 'yyyy-MM-dd'), toDate(trim(dob), 'yyyy/MM/dd'), toDate(trim(dob), 'dd-MMM-yyyy'), toDate(trim(dob), 'MM-dd-yyyy'), toDate(trim(dob), 'dd/MM/yyyy')),",
+				"          nationality = iif(lower(trim(nationality)) == 'argentinian', 'Argentine', initCap(trim(nationality)))) ~> derivedColumn2",
+				"derivedColumn2 aggregate(groupBy(driverId),",
+				"     driverRef = first(driverRef),",
+				"          number = first(number),",
+				"          code = first(code),",
+				"          forename = first(forename),",
+				"          surname = first(surname),",
+				"          dob = first(dob),",
+				"          nationality = first(nationality),",
+				"          full_name = concat(first(forename), ' ', first(surname))) ~> aggregate1",
+				"aggregate1 select(mapColumn(",
+				"          driver_id = driverId,",
+				"          driver_ref = driverRef,",
+				"          permanent_number = number,",
+				"          driver_code = code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality,",
+				"          full_name",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"select1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          driver_id as integer,",
+				"          driver_ref as string,",
+				"          permanent_number as integer,",
+				"          driver_code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          full_name as string,",
+				"          dob as date,",
+				"          nationality as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          driver_id,",
+				"          driver_ref,",
+				"          permanent_number,",
+				"          driver_code,",
+				"          forename,",
+				"          surname,",
+				"          full_name,",
+				"          dob,",
+				"          nationality",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
