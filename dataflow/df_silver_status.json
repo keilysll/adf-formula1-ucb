@@ -1,0 +1,82 @@
+{
+	"name": "df_silver_status",
+	"properties": {
+		"folder": {
+			"name": "SILVER"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "bronze_status_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "silver_status_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "select1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          statusId as string,",
+				"          status as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(statusId = toInteger(trim(statusId)),",
+				"          status = trim(status),",
+				"          status_category = iif(trim(status) == 'Finished', 'Finished', iif(startsWith(trim(status), '+') && endsWith(trim(status), 'Lap') || startsWith(trim(status), '+') && endsWith(trim(status), 'Laps'), 'Lapped', iif(in(['Accident', 'Collision', 'Collision damage', 'Spun off', 'Fatal accident', 'Damage', 'Debris'], trim(status)), 'Accident / Collision', iif(in(['Disqualified', 'Excluded', 'Withdrew', 'Retired', 'Not classified', 'Did not qualify', 'Did not prequalify', 'Not restarted', '107% Rule', 'Safety', 'Safety concerns', 'Underweight', 'Injured', 'Injury', 'Driver unwell', 'Eye injury', 'Illness', 'Physical'], trim(status)), 'Other / DNF', 'Mechanical')))),",
+				"          is_finished_flag = trim(status) == 'Finished' || startsWith(trim(status), '+')\r",
+				") ~> derivedColumn1",
+				"derivedColumn1 select(mapColumn(",
+				"          status_id = statusId,",
+				"          status_description = status,",
+				"          status_category,",
+				"          is_finished_flag",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"select1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          status_id as integer,",
+				"          status_description as string,",
+				"          status_category as string,",
+				"          is_finished_flag as boolean",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          status_id,",
+				"          status_description,",
+				"          status_category,",
+				"          is_finished_flag",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
