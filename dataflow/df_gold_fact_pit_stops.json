@@ -100,6 +100,9 @@
 				},
 				{
 					"name": "select1"
+				},
+				{
+					"name": "filter2"
 				}
 			],
 			"scriptLines": [
@@ -259,7 +262,8 @@
 				"     ),",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true) ~> select1",
-				"select1 sink(allowSchemaDrift: true,",
+				"select1 filter(!isNull(race_sk) && !isNull(date_sk) && !isNull(driver_sk) && !isNull(constructor_sk) && !isNull(circuit_sk)) ~> filter2",
+				"filter2 sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          pit_stop_sk as long,",
