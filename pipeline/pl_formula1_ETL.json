@@ -116,7 +116,7 @@
 				"userProperties": [],
 				"typeProperties": {
 					"dataflow": {
-						"referenceName": "df_silver_constructors",
+						"referenceName": "df_gold_dim_constructor",
 						"type": "DataFlowReference"
 					},
 					"compute": {
