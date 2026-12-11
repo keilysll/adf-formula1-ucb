@@ -219,7 +219,7 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> silverRaces",
-				"source1 filter(duration_ms > 0) ~> filter1",
+				"source1 filter(ERROR_FUNCTION('duration_ms > 0__NEW_LINE_N__points >= 0')) ~> filter1",
 				"filter1, dimRace lookup(source1@race_id == dimRace@race_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
